@@ -1,0 +1,6 @@
+{
+  "name": "ShellMate",
+  "description": "Student mental health early identification and support platform featuring Shelly the blue tortoise, an AI guide recommending tailored screening tests including PTQ overthinking, HIT-6 migraine impact, PHQ-9, GAD-7, PSS-10, C-SSRS, and 10-item Big Five TIPI, awareness modules, burn-after-writing journaling, wearable heart-rate pairing, counsellor-parent meetups, and early risk contact alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

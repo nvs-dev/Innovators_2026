@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Private undergraduate student profile including emergency alert contacts, awareness progress, tide pearls, and daily streak metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 150 },
+        "college": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "yearOfStudy": { "type": "string", "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year", "5th Year"] },
+        "rollNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "age": { "type": "number" },
+        "contact1Name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "contact1Relation": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "contact1Phone": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^[+]?[0-9\\-\\s()]{7,20}$" },
+        "contact2Name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "contact2Relation": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "contact2Phone": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^[+]?[0-9\\-\\s()]{7,20}$" },
+        "primaryStressors": { "type": "array", "description": "Up to 6 primary stressor tags" },
+        "awarenessProgress": { "type": "number" },
+        "awarenessVideo1": { "type": "number" },
+        "awarenessVideo2": { "type": "number" },
+        "awarenessSeminar": { "type": "number" },
+        "pearls": { "type": "number" },
+        "streakCount": { "type": "number" },
+        "burnCount": { "type": "number" },
+        "lastCheckInDate": { "type": "string", "maxLength": 20 },
+        "unlockedRewards": { "type": "array", "description": "Up to 20 unlocked reward ids" },
+        "equippedAccessory": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "fullName",
+        "email",
+        "college",
+        "department",
+        "yearOfStudy",
+        "rollNumber",
+        "age",
+        "contact1Name",
+        "contact1Relation",
+        "contact1Phone",
+        "contact2Name",
+        "contact2Relation",
+        "contact2Phone",
+        "primaryStressors",
+        "awarenessProgress",
+        "awarenessVideo1",
+        "awarenessVideo2",
+        "awarenessSeminar",
+        "pearls",
+        "streakCount",
+        "burnCount",
+        "lastCheckInDate",
+        "unlockedRewards",
+        "equippedAccessory",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AssessmentResult": {
+      "title": "AssessmentResult",
+      "description": "Completed interactive game screening or wellbeing assessment result.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testCode": {
+          "type": "string",
+          "enum": ["PHQ-9", "GAD-7", "PSS-10", "PHQ-4", "HADS", "ISI", "AUDIT-C", "C-SSRS", "PTQ", "HIT-6", "TIPI", "MI", "BEHAVIORAL", "EMOTIONAL", "ACADEMIC", "SOCIAL", "PHYSICAL", "ENVIRONMENT"]
+        },
+        "testTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["clinical", "wellbeing"] },
+        "score": { "type": "number" },
+        "maxScore": { "type": "number" },
+        "stressPercent": { "type": "number" },
+        "severity": { "type": "string", "enum": ["minimal", "mild", "moderate", "elevated", "high", "strength"] },
+        "severityLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "pearlsEarned": { "type": "number" },
+        "alertTriggered": { "type": "boolean" },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "testCode", "testTitle", "category", "score", "maxScore", "stressPercent", "severity", "severityLabel", "pearlsEarned", "alertTriggered", "summary", "createdAt"]
+    },
+    "DailyCheckIn": {
+      "title": "DailyCheckIn",
+      "description": "Daily chat streak check-in with mood, symptoms, stressors, and optional saved reflection note.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "mood": { "type": "number" },
+        "stressLevel": { "type": "number" },
+        "energy": { "type": "number" },
+        "symptoms": { "type": "array", "description": "Up to 12 selected symptoms" },
+        "stressors": { "type": "array", "description": "Up to 6 selected stressors" },
+        "note": { "type": "string", "maxLength": 1000 },
+        "avishReply": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "dateKey", "mood", "stressLevel", "energy", "symptoms", "stressors", "note", "avishReply", "createdAt"]
+    },
+    "WearableReading": {
+      "title": "WearableReading",
+      "description": "Heart rate, HRV, sleep, steps, and derived stress index from a paired wearable or pulse tap.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "source": { "type": "string", "enum": ["bluetooth", "tap", "manual"] },
+        "bpm": { "type": "number" },
+        "hrvMs": { "type": "number" },
+        "sleepHours": { "type": "number" },
+        "steps": { "type": "number" },
+        "stressIndex": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "deviceName", "source", "bpm", "hrvMs", "sleepHours", "steps", "stressIndex", "createdAt"]
+    },
+    "CounsellorMeetup": {
+      "title": "CounsellorMeetup",
+      "description": "Scheduled counselling meetup with optional parent participation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "counsellorSpecialty": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "preferredDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "preferredSlot": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "mode": { "type": "string", "enum": ["In-Person", "Video Call", "Phone Call"] },
+        "includeParents": { "type": "boolean" },
+        "parentName": { "type": "string", "maxLength": 100 },
+        "parentPhone": { "type": "string", "maxLength": 20 },
+        "shareSummaryOnly": { "type": "boolean" },
+        "studentNote": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["requested", "confirmed", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "counsellorSpecialty", "preferredDate", "preferredSlot", "mode", "includeParents", "parentName", "parentPhone", "shareSummaryOnly", "studentNote", "status", "createdAt", "updatedAt"]
+    },
+    "RiskAlert": {
+      "title": "RiskAlert",
+      "description": "Audit log of early risk alerts dispatched to the student's 2 registered emergency contact numbers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "testCode": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "severityLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "score": { "type": "number" },
+        "contact1Name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "contact1Phone": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^[+]?[0-9\\-\\s()]{7,20}$" },
+        "contact2Name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "contact2Phone": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^[+]?[0-9\\-\\s()]{7,20}$" },
+        "deliveryChannel": { "type": "string", "enum": ["sms_and_log", "logged_pending_sms"] },
+        "messagePreview": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "testCode", "severityLabel", "score", "contact1Name", "contact1Phone", "contact2Name", "contact2Phone", "deliveryChannel", "messagePreview", "createdAt"]
+    },
+    "CounsellorNotification": {
+      "title": "CounsellorNotification",
+      "description": "Notification sent to campus counsellors whenever a student receives a moderate, elevated, or high clinical screening score.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "college": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "department": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "yearOfStudy": { "type": "string", "enum": ["1st Year", "2nd Year", "3rd Year", "4th Year", "5th Year"] },
+        "rollNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "testCode": {
+          "type": "string",
+          "enum": ["PHQ-9", "GAD-7", "PSS-10", "PHQ-4", "HADS", "ISI", "AUDIT-C", "C-SSRS", "PTQ", "HIT-6", "TIPI", "MI", "BEHAVIORAL", "EMOTIONAL", "ACADEMIC", "SOCIAL", "PHYSICAL", "ENVIRONMENT"]
+        },
+        "testTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "score": { "type": "number" },
+        "maxScore": { "type": "number" },
+        "severity": { "type": "string", "enum": ["moderate", "elevated", "high"] },
+        "severityLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "deliveryChannel": { "type": "string", "enum": ["sms_and_inbox", "email_and_inbox", "sms_email_and_inbox", "inbox_only"] },
+        "status": { "type": "string", "enum": ["new", "acknowledged", "followed_up"] },
+        "messagePreview": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "counsellorNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "uid",
+        "studentName",
+        "college",
+        "department",
+        "yearOfStudy",
+        "rollNumber",
+        "testCode",
+        "testTitle",
+        "score",
+        "maxScore",
+        "severity",
+        "severityLabel",
+        "deliveryChannel",
+        "status",
+        "messagePreview",
+        "counsellorNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CounsellorRole": {
+      "title": "CounsellorRole",
+      "description": "Server/admin-provisioned counsellor membership granting access to the Counsellor Desk notification queue.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/students/{uid}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Private student profile and emergency contact details, accessible solely by the authenticated owner."
+    },
+    "/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/AssessmentResult" },
+      "description": "Immutable history of interactive game assessment results scoped by student uid."
+    },
+    "/checkins/{checkinId}": {
+      "schema": { "$ref": "#/entities/DailyCheckIn" },
+      "description": "Daily chat streak check-ins and symptoms scoped by student uid."
+    },
+    "/wearable_readings/{readingId}": {
+      "schema": { "$ref": "#/entities/WearableReading" },
+      "description": "Heart rate, HRV, sleep, and step metrics synced from wearables or pulse taps."
+    },
+    "/meetups/{meetupId}": {
+      "schema": { "$ref": "#/entities/CounsellorMeetup" },
+      "description": "Counsellor and optional parent meetup bookings with terminal state protection."
+    },
+    "/risk_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/RiskAlert" },
+      "description": "Immutable audit records of early risk alert notifications sent to the student's 2 emergency numbers."
+    },
+    "/counsellor_notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/CounsellorNotification" },
+      "description": "Moderate-to-high screening alerts routed to the campus counsellor inbox and optional SMS/email channels."
+    },
+    "/counsellors/{uid}": {
+      "schema": { "$ref": "#/entities/CounsellorRole" },
+      "description": "Admin-managed counsellor role documents; clients cannot write to this collection."
+    }
+  }
+}

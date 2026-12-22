@@ -1,0 +1,438 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connectivity check document
+    match /test/connection {
+      allow get: if true;
+      allow write: if false;
+    }
+
+    // Global hardened helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isCounsellor() {
+      return isVerified() && (
+        request.auth.token.email == 'nvssharmila2907@gmail.com'
+        || exists(/databases/$(database)/documents/counsellors/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPhone(phone) {
+      return phone is string && phone.size() >= 7 && phone.size() <= 20 && phone.matches('^[+]?[0-9\\-\\s()]{7,20}$');
+    }
+
+    function isOptionalPhone(phone) {
+      return phone is string && phone.size() <= 20 && (phone.size() == 0 || phone.matches('^[+]?[0-9\\-\\s()]{7,20}$'));
+    }
+
+    function isValidBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 60));
+    }
+
+    function studentExists() {
+      return exists(/databases/$(database)/documents/students/$(request.auth.uid));
+    }
+
+    // Validation Blueprint: StudentProfile
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'email', 'college', 'department', 'yearOfStudy',
+          'rollNumber', 'age', 'contact1Name', 'contact1Relation', 'contact1Phone',
+          'contact2Name', 'contact2Relation', 'contact2Phone', 'primaryStressors',
+          'awarenessProgress', 'awarenessVideo1', 'awarenessVideo2', 'awarenessSeminar',
+          'pearls', 'streakCount', 'burnCount', 'lastCheckInDate', 'unlockedRewards',
+          'equippedAccessory', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'college', 'department', 'yearOfStudy',
+          'rollNumber', 'age', 'contact1Name', 'contact1Relation', 'contact1Phone',
+          'contact2Name', 'contact2Relation', 'contact2Phone', 'primaryStressors',
+          'awarenessProgress', 'awarenessVideo1', 'awarenessVideo2', 'awarenessSeminar',
+          'pearls', 'streakCount', 'burnCount', 'lastCheckInDate', 'unlockedRewards',
+          'equippedAccessory', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 150
+        && data.college is string && data.college.size() >= 2 && data.college.size() <= 150
+        && data.department is string && data.department.size() >= 2 && data.department.size() <= 100
+        && data.yearOfStudy is string && data.yearOfStudy in ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year']
+        && data.rollNumber is string && data.rollNumber.size() >= 1 && data.rollNumber.size() <= 40
+        && data.age is number && data.age >= 15 && data.age <= 45
+        && data.contact1Name is string && data.contact1Name.size() >= 1 && data.contact1Name.size() <= 100
+        && data.contact1Relation is string && data.contact1Relation.size() >= 1 && data.contact1Relation.size() <= 50
+        && isValidPhone(data.contact1Phone)
+        && data.contact2Name is string && data.contact2Name.size() >= 1 && data.contact2Name.size() <= 100
+        && data.contact2Relation is string && data.contact2Relation.size() >= 1 && data.contact2Relation.size() <= 50
+        && isValidPhone(data.contact2Phone)
+        && isValidBoundedStringList(data.primaryStressors, 6)
+        && data.awarenessProgress is number && data.awarenessProgress >= 0 && data.awarenessProgress <= 100
+        && data.awarenessVideo1 is number && data.awarenessVideo1 >= 0 && data.awarenessVideo1 <= 100
+        && data.awarenessVideo2 is number && data.awarenessVideo2 >= 0 && data.awarenessVideo2 <= 100
+        && data.awarenessSeminar is number && data.awarenessSeminar >= 0 && data.awarenessSeminar <= 100
+        && data.pearls is number && data.pearls >= 0 && data.pearls <= 1000000
+        && data.streakCount is number && data.streakCount >= 0 && data.streakCount <= 3650
+        && data.burnCount is number && data.burnCount >= 0 && data.burnCount <= 100000
+        && data.lastCheckInDate is string && data.lastCheckInDate.size() <= 20
+        && isValidBoundedStringList(data.unlockedRewards, 20)
+        && data.equippedAccessory is string && data.equippedAccessory.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: AssessmentResult
+    function isValidAssessment(data) {
+      return data.keys().hasAll([
+          'id', 'uid', 'testCode', 'testTitle', 'category', 'score', 'maxScore',
+          'stressPercent', 'severity', 'severityLabel', 'pearlsEarned',
+          'alertTriggered', 'summary', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'testCode', 'testTitle', 'category', 'score', 'maxScore',
+          'stressPercent', 'severity', 'severityLabel', 'pearlsEarned',
+          'alertTriggered', 'summary', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.testCode is string && data.testCode in [
+          'PHQ-9', 'GAD-7', 'PSS-10', 'PHQ-4', 'HADS', 'ISI', 'AUDIT-C', 'C-SSRS',
+          'PTQ', 'HIT-6', 'TIPI', 'MI', 'BEHAVIORAL', 'EMOTIONAL', 'ACADEMIC', 'SOCIAL', 'PHYSICAL', 'ENVIRONMENT'
+        ]
+        && data.testTitle is string && data.testTitle.size() >= 1 && data.testTitle.size() <= 120
+        && data.category is string && data.category in ['clinical', 'wellbeing']
+        && data.score is number && data.score >= 0 && data.score <= 200
+        && data.maxScore is number && data.maxScore >= 1 && data.maxScore <= 200
+        && data.stressPercent is number && data.stressPercent >= 0 && data.stressPercent <= 100
+        && data.severity is string && data.severity in ['minimal', 'mild', 'moderate', 'elevated', 'high', 'strength']
+        && data.severityLabel is string && data.severityLabel.size() >= 1 && data.severityLabel.size() <= 80
+        && data.pearlsEarned is number && data.pearlsEarned >= 0 && data.pearlsEarned <= 500
+        && data.alertTriggered is bool
+        && data.summary is string && data.summary.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: DailyCheckIn
+    function isValidCheckIn(data) {
+      return data.keys().hasAll([
+          'id', 'uid', 'dateKey', 'mood', 'stressLevel', 'energy',
+          'symptoms', 'stressors', 'note', 'avishReply', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'dateKey', 'mood', 'stressLevel', 'energy',
+          'symptoms', 'stressors', 'note', 'avishReply', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 20
+        && data.mood is number && data.mood >= 1 && data.mood <= 10
+        && data.stressLevel is number && data.stressLevel >= 1 && data.stressLevel <= 10
+        && data.energy is number && data.energy >= 1 && data.energy <= 10
+        && isValidBoundedStringList(data.symptoms, 12)
+        && isValidBoundedStringList(data.stressors, 6)
+        && data.note is string && data.note.size() <= 1000
+        && data.avishReply is string && data.avishReply.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: WearableReading
+    function isValidWearableReading(data) {
+      return data.keys().hasAll([
+          'id', 'uid', 'deviceName', 'source', 'bpm', 'hrvMs',
+          'sleepHours', 'steps', 'stressIndex', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'deviceName', 'source', 'bpm', 'hrvMs',
+          'sleepHours', 'steps', 'stressIndex', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 100
+        && data.source is string && data.source in ['bluetooth', 'tap', 'manual']
+        && data.bpm is number && data.bpm >= 30 && data.bpm <= 240
+        && data.hrvMs is number && data.hrvMs >= 0 && data.hrvMs <= 300
+        && data.sleepHours is number && data.sleepHours >= 0 && data.sleepHours <= 24
+        && data.steps is number && data.steps >= 0 && data.steps <= 100000
+        && data.stressIndex is number && data.stressIndex >= 0 && data.stressIndex <= 100
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CounsellorMeetup
+    function isValidMeetup(data) {
+      return data.keys().hasAll([
+          'id', 'uid', 'counsellorSpecialty', 'preferredDate', 'preferredSlot',
+          'mode', 'includeParents', 'parentName', 'parentPhone',
+          'shareSummaryOnly', 'studentNote', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'counsellorSpecialty', 'preferredDate', 'preferredSlot',
+          'mode', 'includeParents', 'parentName', 'parentPhone',
+          'shareSummaryOnly', 'studentNote', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.counsellorSpecialty is string && data.counsellorSpecialty.size() >= 1 && data.counsellorSpecialty.size() <= 100
+        && data.preferredDate is string && data.preferredDate.size() >= 8 && data.preferredDate.size() <= 20
+        && data.preferredSlot is string && data.preferredSlot.size() >= 1 && data.preferredSlot.size() <= 40
+        && data.mode is string && data.mode in ['In-Person', 'Video Call', 'Phone Call']
+        && data.includeParents is bool
+        && data.parentName is string && data.parentName.size() <= 100
+        && isOptionalPhone(data.parentPhone)
+        && data.shareSummaryOnly is bool
+        && data.studentNote is string && data.studentNote.size() <= 600
+        && data.status is string && data.status in ['requested', 'confirmed', 'completed', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: RiskAlert
+    function isValidRiskAlert(data) {
+      return data.keys().hasAll([
+          'id', 'uid', 'testCode', 'severityLabel', 'score',
+          'contact1Name', 'contact1Phone', 'contact2Name', 'contact2Phone',
+          'deliveryChannel', 'messagePreview', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'testCode', 'severityLabel', 'score',
+          'contact1Name', 'contact1Phone', 'contact2Name', 'contact2Phone',
+          'deliveryChannel', 'messagePreview', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.testCode is string && data.testCode.size() >= 1 && data.testCode.size() <= 30
+        && data.severityLabel is string && data.severityLabel.size() >= 1 && data.severityLabel.size() <= 80
+        && data.score is number && data.score >= 0 && data.score <= 200
+        && data.contact1Name is string && data.contact1Name.size() >= 1 && data.contact1Name.size() <= 100
+        && isValidPhone(data.contact1Phone)
+        && data.contact2Name is string && data.contact2Name.size() >= 1 && data.contact2Name.size() <= 100
+        && isValidPhone(data.contact2Phone)
+        && data.deliveryChannel is string && data.deliveryChannel in ['sms_and_log', 'logged_pending_sms']
+        && data.messagePreview is string && data.messagePreview.size() >= 1 && data.messagePreview.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: CounsellorNotification
+    // Note: uid integrity is enforced in allow create (== request.auth.uid) and allow update (== existing().uid)
+    // so counsellors can update status/counsellorNote without failing student-uid checks.
+    function isValidCounsellorNotification(data) {
+      return data.keys().hasAll([
+          'id', 'uid', 'studentName', 'college', 'department', 'yearOfStudy', 'rollNumber',
+          'testCode', 'testTitle', 'score', 'maxScore', 'severity', 'severityLabel',
+          'deliveryChannel', 'status', 'messagePreview', 'counsellorNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'studentName', 'college', 'department', 'yearOfStudy', 'rollNumber',
+          'testCode', 'testTitle', 'score', 'maxScore', 'severity', 'severityLabel',
+          'deliveryChannel', 'status', 'messagePreview', 'counsellorNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100
+        && data.college is string && data.college.size() >= 2 && data.college.size() <= 150
+        && data.department is string && data.department.size() >= 2 && data.department.size() <= 100
+        && data.yearOfStudy is string && data.yearOfStudy in ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year']
+        && data.rollNumber is string && data.rollNumber.size() >= 1 && data.rollNumber.size() <= 40
+        && data.testCode is string && data.testCode in [
+          'PHQ-9', 'GAD-7', 'PSS-10', 'PHQ-4', 'HADS', 'ISI', 'AUDIT-C', 'C-SSRS',
+          'PTQ', 'HIT-6', 'TIPI', 'MI', 'BEHAVIORAL', 'EMOTIONAL', 'ACADEMIC', 'SOCIAL', 'PHYSICAL', 'ENVIRONMENT'
+        ]
+        && data.testTitle is string && data.testTitle.size() >= 1 && data.testTitle.size() <= 120
+        && data.score is number && data.score >= 0 && data.score <= 200
+        && data.maxScore is number && data.maxScore >= 1 && data.maxScore <= 200
+        && data.severity is string && data.severity in ['moderate', 'elevated', 'high']
+        && data.severityLabel is string && data.severityLabel.size() >= 1 && data.severityLabel.size() <= 80
+        && data.deliveryChannel is string && data.deliveryChannel in [
+          'sms_and_inbox', 'email_and_inbox', 'sms_email_and_inbox', 'inbox_only'
+        ]
+        && data.status is string && data.status in ['new', 'acknowledged', 'followed_up']
+        && data.messagePreview is string && data.messagePreview.size() >= 1 && data.messagePreview.size() <= 500
+        && data.counsellorNote is string && data.counsellorNote.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // /students/{uid} — PII strictly isolated to owner
+    match /students/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isVerified() && isValidId(uid) && isOwner(uid)
+        && isValidStudent(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().awarenessProgress == 0
+        && incoming().awarenessVideo1 == 0
+        && incoming().awarenessVideo2 == 0
+        && incoming().awarenessSeminar == 0
+        && incoming().pearls == 50
+        && incoming().streakCount == 0
+        && incoming().burnCount == 0;
+      allow update: if isVerified() && isValidId(uid) && isOwner(uid)
+        && isValidStudent(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit profile details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'college', 'department', 'yearOfStudy', 'rollNumber', 'age',
+            'contact1Name', 'contact1Relation', 'contact1Phone',
+            'contact2Name', 'contact2Relation', 'contact2Phone',
+            'primaryStressors', 'updatedAt'
+          ])
+          ||
+          // Action: Update awareness progress
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'awarenessProgress', 'awarenessVideo1', 'awarenessVideo2', 'awarenessSeminar', 'updatedAt'
+          ])
+          ||
+          // Action: Update rewards, pearls, streak, or burn count
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'pearls', 'streakCount', 'burnCount', 'lastCheckInDate',
+            'unlockedRewards', 'equippedAccessory', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    // /assessments/{assessmentId} — immutable screening history
+    match /assessments/{assessmentId} {
+      allow get: if isSignedIn() && isValidId(assessmentId) && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isVerified() && isValidId(assessmentId)
+        && isValidAssessment(incoming())
+        && incoming().id == assessmentId
+        && incoming().createdAt == request.time
+        && studentExists();
+      allow update, delete: if false;
+    }
+
+    // /checkins/{checkinId} — immutable daily check-in reflections
+    match /checkins/{checkinId} {
+      allow get: if isSignedIn() && isValidId(checkinId) && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isVerified() && isValidId(checkinId)
+        && isValidCheckIn(incoming())
+        && incoming().id == checkinId
+        && incoming().createdAt == request.time
+        && studentExists();
+      allow update, delete: if false;
+    }
+
+    // /wearable_readings/{readingId} — immutable physiological readings
+    match /wearable_readings/{readingId} {
+      allow get: if isSignedIn() && isValidId(readingId) && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isVerified() && isValidId(readingId)
+        && isValidWearableReading(incoming())
+        && incoming().id == readingId
+        && incoming().createdAt == request.time
+        && studentExists();
+      allow update, delete: if false;
+    }
+
+    // /meetups/{meetupId} — counsellor & parent meetups with terminal lock
+    match /meetups/{meetupId} {
+      allow get: if isSignedIn() && isValidId(meetupId) && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isVerified() && isValidId(meetupId)
+        && isValidMeetup(incoming())
+        && incoming().id == meetupId
+        && incoming().status == 'requested'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && studentExists();
+      allow update: if isVerified() && isValidId(meetupId)
+        && existing().uid == request.auth.uid
+        && existing().status in ['requested', 'confirmed']
+        && isValidMeetup(incoming())
+        && incoming().uid == existing().uid
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Cancel meetup
+          (incoming().status == 'cancelled' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          ||
+          // Action: Reschedule or update details
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'preferredDate', 'preferredSlot', 'mode', 'includeParents',
+            'parentName', 'parentPhone', 'shareSummaryOnly', 'studentNote', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+    }
+
+    // /risk_alerts/{alertId} — immutable early risk indicator dispatch logs
+    match /risk_alerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isVerified() && isValidId(alertId)
+        && isValidRiskAlert(incoming())
+        && incoming().id == alertId
+        && incoming().createdAt == request.time
+        && studentExists();
+      allow update, delete: if false;
+    }
+
+    // /counsellor_notifications/{notificationId} — moderate-to-high alerts for campus counsellors
+    match /counsellor_notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (
+        (isSignedIn() && existing().uid == request.auth.uid)
+        || isCounsellor()
+      );
+      allow list: if (isSignedIn() && resource.data.uid == request.auth.uid) || isCounsellor();
+      allow create: if isVerified() && isValidId(notificationId)
+        && isValidCounsellorNotification(incoming())
+        && incoming().id == notificationId
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'new'
+        && incoming().counsellorNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && studentExists();
+      allow update: if isCounsellor() && isValidId(notificationId)
+        && existing().status in ['new', 'acknowledged']
+        && isValidCounsellorNotification(incoming())
+        && incoming().id == existing().id
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'counsellorNote', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // /counsellors/{uid} — server/admin-managed counsellor access list
+    match /counsellors/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isCounsellor());
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}
